@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AC PRO MERAUKE</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body { margin:0; font-family:'Poppins',sans-serif; background:#eef2f7; }/* SPLASH */ #splash { position:fixed; top:0; left:0; width:100%; height:100%; background:linear-gradient(135deg,#1e3c72,#2a5298); color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:9999; } #splash h1 { margin-top:20px; font-size:28px; }
+
+/* HEADER */ .header { background:linear-gradient(135deg,#1e3c72,#2a5298); color:white; padding:15px; display:flex; align-items:center; justify-content:space-between; } .header h2 { margin:0; }
+
+.container { padding:15px; max-width:1100px; margin:auto; } .card { background:white; padding:15px; border-radius:12px; margin-top:15px; box-shadow:0 4px 10px rgba(0,0,0,0.1);}
+
+input, select { padding:10px; margin:5px; border-radius:8px; border:1px solid #ccc; width:calc(100% - 20px); } button { padding:10px; border:none; border-radius:8px; margin:5px; cursor:pointer; } .btn { background:#3498db; color:white; } .btn-red { background:#e74c3c; color:white; } .btn-green { background:#2ecc71; color:white; }
+
+.stat { display:flex; gap:10px; } .stat div { flex:1; background:#3498db; color:white; padding:15px; border-radius:10px; text-align:center; }
+
+/* TABLE */ table { width:100%; border-collapse: collapse; margin-top:10px; } th, td { padding:10px; border-bottom:1px solid #ddd; text-align:center; } th { background:#3498db; color:white; } .reminder { background:#fff3cd; }
+
+a { color:#25D366; text-decoration:none; font-weight:bold; } </style>
+
+</head>
+<body><!-- SPLASH SCREEN --><div id="splash">
+<svg width="100" height="100" viewBox="0 0 64 64">
+<rect x="4" y="10" width="56" height="20" rx="6" fill="#fff"/>
+<path d="M20 34 q4 6 0 12" stroke="#fff" stroke-width="3" fill="none"/>
+<path d="M32 34 q4 6 0 12" stroke="#fff" stroke-width="3" fill="none"/>
+<path d="M44 34 q4 6 0 12" stroke="#fff" stroke-width="3" fill="none"/>
+</svg>
+<h1>AC PRO MERAUKE</h1>
+<p>Service AC Profesional</p>
+</div><!-- HEADER --><div class="header">
+<h2>❄️ AC PRO MERAUKE</h2>
+</div><div class="container"><div class="card">
+<input type="text" id="search" placeholder="🔍 Cari pelanggan..." onkeyup="render()">
+<button class="btn-green" onclick="exportData()">Backup</button>
+<input type="file" onchange="importData(event)">
+</div><div class="card">
+<input type="date" id="tanggal">
+<input type="text" id="nama" placeholder="Nama">
+<input type="text" id="alamat" placeholder="Alamat">
+<input type="text" id="hp" placeholder="No HP"><select id="service"></select> <input type="text" id="newService" placeholder="Tambah service"> <button class="btn" onclick="tambahService()">+ Service</button> <button class="btn-red" onclick="hapusService()">- Service</button>
+
+<button class="btn-green" onclick="tambahData()">Tambah Data</button> <button class="btn-red" onclick="hapusSemua()">Reset</button>
+
+</div><div class="card stat">
+<div>
+<h3 id="totalPelanggan">0</h3>
+<p>Total</p>
+</div>
+<div>
+<h3 id="pelangganTetap">0</h3>
+<p>Tetap</p>
+</div>
+</div><div class="card">
+<table>
+<thead>
+<tr>
+<th>Tanggal</th><th>Nama</th><th>Alamat</th><th>HP</th><th>Service</th><th>Next</th><th>Status</th><th>WA</th>
+</tr>
+</thead>
+<tbody id="tableData"></tbody>
+</table>
+</div></div><script>
+setTimeout(()=>{ document.getElementById('splash').style.display='none'; },2000);
+
+let data = JSON.parse(localStorage.getItem('pelanggan_ac')) || [];
+let services = JSON.parse(localStorage.getItem('services_ac')) || ['Cuci AC','Isi Freon'];
+
+function simpan(){
+ localStorage.setItem('pelanggan_ac', JSON.stringify(data));
+ localStorage.setItem('services_ac', JSON.stringify(services));
+}
+
+function renderService(){
+ let s=service; s.innerHTML='';
+ services.forEach(x=> s.innerHTML+=`<option>${x}</option>`);
+}
+
+function tambahService(){ if(newService.value){ services.push(newService.value); simpan(); renderService(); newService.value=''; }}
+function hapusService(){ services.pop(); simpan(); renderService(); }
+
+function tambahData(){
+ let t=tanggal.value,n=nama.value,a=alamat.value,h=hp.value,s=service.value;
+ if(!t||!n||!a||!h) return alert('Lengkapi');
+ let next='';
+ if(s==='Cuci AC'){ let d=new Date(t); d.setMonth(d.getMonth()+3); next=d.toISOString().split('T')[0]; }
+ data.push({t,n,a,h,s,next}); simpan(); render();
+}
+
+function hapusSemua(){ if(confirm('Hapus semua?')){ data=[]; simpan(); render(); }}
+
+function render(){
+ let table=tableData; table.innerHTML='';
+ let key=search.value.toLowerCase();
+ let map={}; let today=new Date();
+
+ data.forEach(x=>{
+  if(!x.n.toLowerCase().includes(key)) return;
+  map[x.n]=(map[x.n]||0)+1;
+
+  let status='',cls='';
+  if(x.next){ let d=new Date(x.next);
+   if(d<=today){ status='🔔 Hubungi'; cls='reminder'; }
+  }
+
+  let wa=`https://wa.me/${x.h}?text=Halo ${x.n}, waktunya service AC kembali`;
+
+  table.innerHTML+=`<tr class="${cls}">
+  <td>${x.t}</td><td>${x.n}</td><td>${x.a}</td><td>${x.h}</td>
+  <td>${x.s}</td><td>${x.next||'-'}</td><td>${status}</td>
+  <td><a href="${wa}" target="_blank">Chat</a></td></tr>`;
+ });
+
+ totalPelanggan.innerText=Object.keys(map).length;
+ pelangganTetap.innerText=Object.values(map).filter(v=>v>1).length;
+}
+
+function exportData(){
+ let blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='backup.json'; a.click();
+}
+
+function importData(e){
+ let f=e.target.files[0]; let r=new FileReader();
+ r.onload=()=>{ data=JSON.parse(r.result); simpan(); render(); };
+ r.readAsText(f);
+}
+
+renderService(); render();
+</script></body>
+</html>
